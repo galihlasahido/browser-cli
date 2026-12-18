@@ -45,6 +45,7 @@ const base = '/catalogue/'; const urls = ['page-1.html', 'page-2.html'];
 Promise.all(urls.map((p) => fetch(base + p).then((r) => r.text()))).then((pages) => pages.map((html) => new DOMParser().parseFromString(html, 'text/html').title))
 JS
 browser done                                         # close the task's tabs
+browser test tests/ --junit out.xml               # run .sh test scripts, one task each; exit 1 if any fails
 ```
 
 Waiting, screenshots, console and network capture are in `browser --help`. `browser screenshot -o shots/step_001.png` creates the folder.

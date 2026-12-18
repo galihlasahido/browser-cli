@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `browser test <paths...>` runs `.sh` test scripts (files, or folders of them) and exits 1 if any exits non-zero. Each script gets its own task through `$AGENTS_BROWSER_TASK`, and `browser start` inside it uses that name through `$BROWSER_TEST_TASK`. `--retries`, `--timeout` and `--workers` control the run, failing scripts print their last 20 lines, and `--junit <path>` writes a JUnit XML report for CI.
+
 ## 0.2.28
 
 - npm describes browser-cli as cheaper and taking fewer turns than Playwright MCP in a published benchmark, instead of "fastest of four tools": the Dec 16 run found it about as fast as Playwright MCP. The README opens with the three-agent demo and lists `npx skills add phnx-labs/browser-cli` first.

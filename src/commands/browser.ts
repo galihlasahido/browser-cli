@@ -106,6 +106,7 @@ import { registerSkillsCommand } from './skills.js';
 import { registerHelpJsonCommand } from './help-json.js';
 import { bindArgument, intOption, pointArgument, refArgument } from './args.js';
 import { grepText } from '../browser/text-grep.js';
+import { discoverTests, junitXml, runTests } from './test-runner.js';
 
 /** Unambiguous session task inferred by the page-verb hook when --task is omitted. */
 let inferredTaskName: string | undefined;
@@ -1900,6 +1901,7 @@ function registerTaskCommands(browser: Command): void {
     .option(SNAPSHOT_OPTION_FLAG, 'Once --url has loaded, also print its url, title and interactive refs after the task name, so the first action needs no `browser refs`')
     .option('--json', 'Output machine-readable JSON (task handle + tabId + reused/message)')
     .action(async (opts, command: Command) => {
+      opts.task ??= process.env.BROWSER_TEST_TASK;
       // Fast-fail before profile resolution; the authoritative daemon gate also covers implicit
       // page-verb creation.
       try {
@@ -3784,6 +3786,46 @@ function registerTaskCommands(browser: Command): void {
       }
 
       console.log('Wait condition met');
+    });
+
+  browser
+    .command('test <paths...>')
+    .description('Run browser test scripts (.sh files or folders of them); each gets its own task and the run fails if any script exits non-zero')
+    .option('--retries <n>', 'Run a failing script again up to this many times', intOption, 0)
+    .option('--timeout <ms>', 'Kill a script that runs longer than this (default 120000)', intOption, 120000)
+    .option('--workers <n>', 'Run this many scripts at once; start the profile\'s browser first, because simultaneous cold starts of one profile can collide', intOption, 1)
+    .option('--junit <path>', 'Write a JUnit XML report to this path')
+    .action(async (paths: string[], opts: { retries: number; timeout: number; workers: number; junit?: string }) => {
+      let files: string[];
+      try {
+        files = discoverTests(paths);
+      } catch (err) {
+        console.error((err as Error).message);
+        process.exit(1);
+      }
+      if (files.length === 0) {
+        console.error('No .sh test scripts found');
+        process.exit(1);
+      }
+      const execDir = path.dirname(process.execPath);
+      const env = path.basename(process.execPath).startsWith('browser')
+        ? { ...process.env, PATH: `${execDir}${path.delimiter}${process.env.PATH ?? ''}` }
+        : process.env;
+      const results = await runTests(files, {
+        timeoutMs: opts.timeout,
+        retries: opts.retries,
+        workers: opts.workers,
+        env,
+        onResult: (r) => {
+          const retried = r.attempts > 1 ? `, ${r.attempts} attempts` : '';
+          console.log(`${r.passed ? 'PASS' : 'FAIL'} ${r.name} (${r.seconds.toFixed(1)}s${retried})`);
+          if (!r.passed) console.log(r.output.trimEnd().split('\n').slice(-20).map((line) => `  ${line}`).join('\n'));
+        },
+      });
+      if (opts.junit) fs.writeFileSync(opts.junit, junitXml(results));
+      const failed = results.filter((r) => !r.passed).length;
+      console.log(`${results.length - failed} passed, ${failed} failed`);
+      if (failed > 0) process.exit(1);
     });
 
   // ─── Downloads ───────────────────────────────────────────────────────────────
