@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `browser expect` also checks one element's state, for form validation: `--selector` with `--has-text`, `--value`, `--attr name[=value]`, `--enabled`, `--disabled` and `--checked`, and the page text against a regular expression with `--matches`.
+
 - `browser expect` asserts what the page shows: `--text`, `--title`, `--url`, `--selector` with `--visible` or `--count`, and `--not` to invert. It retries until `--timeout` (5 s by default) and exits 1 with the page's title, URL and the start of its text when the expectation is not met, so a script can use it as a test step.
 
 ## 0.2.28
