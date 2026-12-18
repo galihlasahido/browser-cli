@@ -1,5 +1,5 @@
 import { expect, it } from 'bun:test';
-import { buildExpectation } from './expect.js';
+import { buildExpectation, describeConsoleProblems, hasPageConditions } from './expect.js';
 import { buildProgram } from '../index.js';
 
 type El = { visible: boolean; text?: string; value?: string; attrs?: Record<string, string>; disabled?: boolean; checked?: boolean };
@@ -104,4 +104,31 @@ it('refuses element checks without a selector and contradictory states', () => {
   expect(() => buildExpectation({ text: 'x', checked: true })).toThrow('--selector');
   expect(() => buildExpectation({ selector: '#a', enabled: true, disabled: true })).toThrow('not both');
   expect(() => buildExpectation({ selector: '#a', attr: '=x' })).toThrow('name');
+});
+
+it('tells page conditions from a console-only check', () => {
+  expect(hasPageConditions({})).toBe(false);
+  expect(hasPageConditions({ not: true })).toBe(false);
+  expect(hasPageConditions({ selector: '#a' })).toBe(true);
+  expect(hasPageConditions({ matches: 'x' })).toBe(true);
+});
+
+it('lists console errors with their source and uncaught exceptions with their first line', () => {
+  expect(describeConsoleProblems({ logs: [], errors: [] })).toEqual([]);
+  expect(
+    describeConsoleProblems({
+      logs: [{ text: 'Gagal memuat', url: 'http://x/app.js', line: 2 }, { text: 'tanpa sumber' }],
+      errors: [{ message: 'Error: boom\n    at a (b:1)' }],
+    }),
+  ).toEqual(['console.error: Gagal memuat (http://x/app.js:3)', 'console.error: tanpa sumber', 'uncaught: Error: boom']);
+});
+
+it('parses --no-console-errors as consoleErrors false and leaves the check off otherwise', () => {
+  const parse = (args: string[]) => {
+    const cmd = buildProgram().commands.find((c) => c.name() === 'expect')!;
+    cmd.parseOptions(args);
+    return cmd.opts().consoleErrors;
+  };
+  expect(parse([])).not.toBe(false);
+  expect(parse(['--no-console-errors'])).toBe(false);
 });

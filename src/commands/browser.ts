@@ -107,7 +107,7 @@ import { registerHelpJsonCommand } from './help-json.js';
 import { bindArgument, intOption, pointArgument, refArgument } from './args.js';
 import { grepText } from '../browser/text-grep.js';
 import { discoverTests, junitXml, runTests } from './test-runner.js';
-import { buildExpectation, EXPECT_PAGE_SUMMARY } from './expect.js';
+import { buildExpectation, describeConsoleProblems, EXPECT_PAGE_SUMMARY, hasPageConditions } from './expect.js';
 import { ignoresHttpsErrors, withIgnoreHttpsErrors } from '../browser/chrome-options.js';
 
 /** Unambiguous session task inferred by the page-verb hook when --task is omitted. */
@@ -3818,32 +3818,52 @@ function registerTaskCommands(browser: Command): void {
     .option('--checked', 'With --selector: the first match (checkbox, radio) is checked')
     .option('--count <n>', 'With --selector: exactly this many elements match', intOption)
     .option('--not', 'Invert: pass only when the conditions do not hold')
+    .option('--no-console-errors', 'Fail when the page logged console.error or threw an uncaught exception; checked once, after the other conditions, and usable alone')
     .option('--timeout <ms>', 'Retry for this long before failing (default 5000)', intOption)
     .action(async (opts) => {
       const task = resolveTaskName(opts);
+      const checkConsole = opts.consoleErrors === false;
       let expectation;
-      try {
-        expectation = buildExpectation(opts);
-      } catch (err) {
-        console.error((err as Error).message);
-        process.exit(1);
+      if (hasPageConditions(opts) || !checkConsole) {
+        try {
+          expectation = buildExpectation(opts);
+        } catch (err) {
+          console.error((err as Error).message);
+          process.exit(1);
+        }
       }
-      const response = await sendIPCRequest({
-        action: 'wait',
-        task,
-        tabId: opts.tab,
-        waitType: 'function',
-        waitValue: expectation.expression,
-        timeout: opts.timeout ?? 5000,
-      });
-      if (response.ok) {
+      if (expectation) {
+        const response = await sendIPCRequest({
+          action: 'wait',
+          task,
+          tabId: opts.tab,
+          waitType: 'function',
+          waitValue: expectation.expression,
+          timeout: opts.timeout ?? 5000,
+        });
+        if (!response.ok) {
+          const seen = await sendIPCRequest({ action: 'evaluate', task, tabId: opts.tab, expr: EXPECT_PAGE_SUMMARY });
+          console.error(`Expected ${expectation.description}, not met within ${opts.timeout ?? 5000}ms`);
+          if (seen.ok) console.error(`The page showed: ${String(seen.result)}`);
+          process.exit(1);
+        }
         console.log(`Expectation met: ${expectation.description}`);
-        return;
       }
-      const seen = await sendIPCRequest({ action: 'evaluate', task, tabId: opts.tab, expr: EXPECT_PAGE_SUMMARY });
-      console.error(`Expected ${expectation.description}, not met within ${opts.timeout ?? 5000}ms`);
-      if (seen.ok) console.error(`The page showed: ${String(seen.result)}`);
-      process.exit(1);
+      if (checkConsole) {
+        const logs = await sendIPCRequest({ action: 'console', task, tabId: opts.tab, level: 'error' });
+        const errors = await sendIPCRequest({ action: 'errors', task, tabId: opts.tab });
+        if (!logs.ok || !errors.ok) {
+          console.error(logs.ok ? errors.error : logs.error);
+          process.exit(1);
+        }
+        const problems = describeConsoleProblems({ logs: logs.logs ?? [], errors: errors.errors ?? [] });
+        if (problems.length > 0) {
+          console.error(`Expected no console errors, found ${problems.length}:`);
+          for (const line of problems) console.error(`  ${line}`);
+          process.exit(1);
+        }
+        console.log('Expectation met: no console errors');
+      }
     });
 
   browser
