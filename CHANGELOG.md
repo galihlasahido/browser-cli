@@ -3,10 +3,10 @@
 ## Unreleased
 
 - `browser expect` also checks one element's state, for form validation: `--selector` with `--has-text`, `--value`, `--attr name[=value]`, `--enabled`, `--disabled` and `--checked`, and the page text against a regular expression with `--matches`.
-
 - `browser expect` asserts what the page shows: `--text`, `--title`, `--url`, `--selector` with `--visible` or `--count`, and `--not` to invert. It retries until `--timeout` (5 s by default) and exits 1 with the page's title, URL and the start of its text when the expectation is not met, so a script can use it as a test step.
 - `browser profiles create` and `edit` take `--ignore-https-errors` (and `edit --no-ignore-https-errors`) so a Chromium-family profile can open a local dev server whose certificate is not trusted. It stores `--ignore-certificate-errors` in the profile's `chrome.args`, and `profiles view` shows it.
 - `browser test <paths...>` runs `.sh` test scripts (files, or folders of them) and exits 1 if any exits non-zero. Each script gets its own task through `$AGENTS_BROWSER_TASK`, and `browser start` inside it uses that name through `$BROWSER_TEST_TASK`. `--retries`, `--timeout` and `--workers` control the run, failing scripts print their last 20 lines, and `--junit <path>` writes a JUnit XML report for CI.
+- `browser console` and `browser errors` now report what the page logged or threw before the first call. Chrome replays those messages when console capture is enabled, but the listeners were attached after the enable request, so the replay was dropped and a page that failed while loading looked clean.
 
 ## 0.2.28
 
@@ -31,7 +31,6 @@
 - Native Arc takes `press Tab` and `press Escape`, from the background like `press Enter`. Tab sends the key to the focused element and, unless the page handles it, moves focus to the next field, button or link in tab order (positive `tabindex` first, skipping hidden, disabled and `tabindex=-1` elements, and unchecked radios in a group with a checked one); from an element Tab skips, such as a `tabindex=-1` target, it continues from that point in the page. Past the last one, or with focus inside a frame or shadow root, it fails and says so. Escape sends the key, which closes menus that listen for it, then hides the open popover or closes the open modal `<dialog>` unless its `cancel` event is cancelled; it always reports success, since a page's own Escape handling cannot be seen. With nothing focused, `press Enter` still fails without sending anything. Arc used to refuse both, and agents switched to `computer key`, which types into whatever app is in front. Shift+Tab and other keys are still refused.
 
 ## 0.2.23
-
 - `browser text` reads open shadow roots, in every engine (Chromium over CDP, Firefox, native Arc). Each one's text sits where its host is, with slotted children at their slot, and `text --css` reads the shadow text inside a match. `innerText` skips shadow trees, so on X's chat (`x.com/i/chat`), which renders inside one, `text` printed only the sidebar, the word "Chat" and an unread count, and reading the conversations took an `evaluate` script. Closed shadow roots stay unreadable, and a page with no open shadow root reads exactly as before.
 
 ## 0.2.22
@@ -47,7 +46,6 @@
 - The relaunch command printed by attach-only and store-in-use errors names the macOS app (`open -a 'Google Chrome'`, `open -a 'Brave Browser'`) and quotes paths with spaces, so it can be pasted as printed. It used to print `open -a chrome` and leave `Application Support` unquoted.
 
 ## 0.2.20
-
 - `browser wait --url` and `browser responsebody` read `*` as the only special character in a URL pattern. Before, a pattern with `*` became a regular expression with every other character live: `*/v1/(beta*` failed with `Invalid regular expression: missing )`, the `?` in `*/search?q=1*` made the `h` before it optional, and each `.` in `*example.com*` matched any character. Everything but `*` now means itself, still in any case; a pattern without `*` still matches text the URL contains.
 
 ## 0.2.19
@@ -55,7 +53,6 @@
 - The README, the benchmark page and its charts report the 2026-11-27 run: browser-cli 0.2.18 against each other tool's latest release (Browser Use 1.0.9, browser-harness 0.1.15, agent-browser 0.45.0). browser-cli took 13.9 s and $0.056 per task with 82k tokens, against 17.8 s and $0.061 for Browser Use; every run's record is in `bench/results/2026-11-27/`, and the morning's 0.2.17 pass, which led to the `--grep` change in 0.2.18, is in `bench/results/2026-11-27-0.2.17/`. No change to the CLI itself.
 
 ## 0.2.18
-
 - `browser text --grep` cuts long lines. On an article a line is a whole paragraph or a reference, so a match kept it whole along with two more like it: on 2026-11-27 one `--grep "Argentina won|champions"` on Wikipedia's 2022 World Cup page printed 105 lines and 18,144 characters, and browser-cli's Wikipedia task cost $0.11 against about $0.05 for the other tools. A matching line over 240 characters now keeps the 240 around its first match, and a context line over 120 its first 120, each marked `…` where text was cut. Short lines, such as table rows, infoboxes and forms, and values read with `--css … --attr`, such as links, print as before. For a whole paragraph, use `--css` or `text` without `--grep`.
 
 ## 0.2.17
@@ -63,7 +60,6 @@
 - The README, the benchmark page and its charts report the 2026-11-24 run: browser-cli 0.2.16 against each other tool's latest release (Browser Use 1.0.8, browser-harness 0.1.14, agent-browser 0.44.0). browser-cli took 13.8 s and $0.047 per task, against 15.8 s and $0.051 for Browser Use; every run's record is in `bench/results/2026-11-24/`. The comparison table now says browser-harness gives each agent its own tabs from 0.1.14. No change to the CLI itself.
 
 ## 0.2.16
-
 - `browser doctor` checks the install itself. It asks your shell (zsh, bash or fish) what `browser` runs and names the rc file and line of an alias or function that gets there first, lists every `browser` on PATH with its version and which one wins, compares with the latest release on npm and with the `browser.device` hub, and prints the fix for each finding without editing rc files. The launcher npm, pnpm, yarn or bun puts on PATH counts as this install. A global npm or bun install runs the shell and PATH checks once, unless `BROWSER_NO_UPDATE_NOTIFIER=1` or a CI variable is set. In a terminal, ordinary commands print one line when something shadows `browser`, the hub runs another version or a newer release is out, checked at most once a day; `BROWSER_NO_UPDATE_NOTIFIER=1` hides it, and it never prints in CI, under `--json` or when output is piped. On 2026-11-16 an alias in a `.zshrc` sent every `browser` call to a removed command, and the fallback copy on PATH was 0.1.24 while the hub ran 0.2.15; nothing said so.
 - The skill tells an agent what to do when a site defeats it: say what failed, offer to report it, and on a yes open a prefilled GitHub issue in the user's browser (`browser show`) for them to check and submit. The agent never files it itself, and the report carries the task, the command and the error it printed, the version, browser and OS, and no page text, account names, tokens or full URLs.
 - `browser show` says whether the person can see the page. On 2026-11-16 a `show` printed `{"profile":"arc-work","device":"zion","reused":false}` while the tab sat unselected in Arc behind VSCodium, and the agent told the person the page was open. Now `--json` carries `visible` (true only when the tab is selected in its app's front window and that app is in front), `frontmost` (the app in front, or `unknown` off macOS), `app` and `notification`, and the line reads `Opened in Arc (arc-work) on zion (behind VSCodium); notification sent: <url>`. When the page is not in front on macOS, a notification `Page ready in Arc: <title>` goes out; with `terminal-notifier` installed, clicking it brings Arc up on the page, and without it the notification only tells. On macOS nothing raises or activates a window. A page opened by the OS default handler (`--os-browser`, an unusable viewer, or a screenshot or recording) is never reported visible, since nothing can ask that app which tab is showing; it says why and still notifies. The front window is AppleScript's `window 1`; macOS cannot say which desktop Space it is on, so a front window on another Space, or full screen in one, still counts. On Windows and Linux `visible` is always false and `frontmost` is `unknown`, and the OS handler or a new tab may raise the browser.
@@ -100,16 +96,13 @@
 - Each open VS Code or VSCodium window running the Agents extension is a profile: `browser profiles list` shows it as `<editor>-<folder>` (for example `vscodium-my-app`, labeled `VSCodium window "my-app"`), and `browser start --profile vscodium-my-app --url …` opens the page as a tab in that editor, beside the user's work, where they can watch or type a captcha. The extension serves the window's built-in browser over a loopback WebSocket and announces it in `~/.agents/browser/run/editors/<id>.json` (0600) with the port and a token. The token is the proof of ownership, so an editor profile has no `--user-data-dir` check, and a closed window's profile is not hostable here. The session sees only the tabs its tasks open, never the user's own editor tabs. The profile names the window, not a port, so once used it keeps working after the editor restarts; while the window is closed it is simply not hostable. Nothing picks an editor profile on its own: the user or their instructions name it.
 
 ## 0.2.9
-
 - `browser text` puts the page's scroll position back when the page is too busy to answer while it loads lazy parts. If the first check scrolled an `include-fragment` into view and then timed out, the page was left scrolled to it.
 - The README opens with what the tool is for, and npm lists a description and keywords.
 
 ## 0.2.8
-
 - `browser click` in a tab that is not the selected one takes 0.2 s again, not 10 s. Tasks open as tabs of one window, so when several agents share a browser every task but the newest is in the background, and Chrome holds each mouse move sent to a background tab for 5 s while delivering a press at once. Since 0.2.3 a click moved the mouse twice before pressing, so each click by every other agent waited 10 s, and in the 2026-11-07 several-agents test browser-cli took 83 s per trial against 27 to 54 s for the other tools. In a background tab the click now presses without the moves, and it is still a trusted mouse click. Without the moves, a background tab no longer checks whether the mouse reaches the element or whether hovering opens something over it; if the press does not land, the click reports it, as it already did for a swallowed click.
 
 ## 0.2.7
-
 - `browser done` and `browser stop` while a task is recording finish the recording first. They closed the tab and left ffmpeg encoding the last frame until the duration cap: the file stayed empty (0 bytes) until then and came out as long as the cap (60 s for a 4 s task by default), and a new `start --record` with that task's name was refused as `already recording`. Stopping a whole profile finishes its tasks' recordings too.
 - `browser record` captures a task whose tab is not the one selected in the window. Tasks open as tabs of one window, and Chrome stops painting a tab that is not selected, so recording an earlier task froze on its first frame, and `record start` on a task already in the background failed with `Chrome produced no screencast frame within 5s`. While it records, the tab now has focus emulation on, so Chrome keeps painting it; this is turned off when the recording stops. Screenshots were not affected.
 - `browser console`, `browser errors`, `browser requests` and `browser responsebody` capture again on Chrome, Brave, Edge, Comet and other Chromium browsers. Since the first open-source release they returned `No console logs`, `No errors` and `No requests captured`, and `responsebody` timed out, even on a page that logged, threw and fetched every half second: their listeners read the session id from the event's `params`, where Chrome never puts it, so every event was dropped. They now read it where Chrome sends it, as the screencast and dialog listeners already did. Firefox and native Arc are unchanged.
@@ -117,7 +110,6 @@
 - `browser upload -f <file>` uploads an ordinary file. It refused every file outside its internal staging folder with `Stage files via 'browser upload-stage <path>' first.`, and `browser upload-stage` was never a command, so no file could be uploaded from the CLI. `upload` now copies the files into a new private folder under `~/.agents/browser/cache/uploads/` itself and hands Chrome those copies, so the page still never reads your live file. The copies are deleted when they are no longer needed: right away after a drop or a failed upload, and, for a file input or file chooser, whose file Chrome reads when the page submits it, when the task closes (`done`, `stop`, or the idle cleanup), even after the browser service restarts. The page now receives the file under its own name; staged copies used to get random names such as `292fda02c084c0af.txt`. A relative path is still refused with `Upload path must be absolute`, and a directory with `Upload path is not a file`.
 
 ## 0.2.6
-
 - `browser navigate` and `browser start --url` on Chrome, Brave, Edge and other Chromium browsers exit 1 when the page does not load, and never print `Navigated` for it. An address that never answers stops after 30 s, the default `browser wait` already uses, with `Could not open http://10.255.255.1/: no response within 30 s.`, and a tab that was already open stays on the page it showed (a new one stays blank); before, `navigate` waited out the operating system's connect timeout (188 s on Linux), printed `Navigated … to http://10.255.255.1/` and exited 0 on Chrome's error page. A page Chrome cannot load names the cause, such as `Could not open http://nonexistent.invalid/: net::ERR_NAME_NOT_RESOLVED.`; `start --url` used to report that page as opened too. Any other error Chrome reports for the navigation now fails it too, such as `net::ERR_HTTP_RESPONSE_CODE_FAILURE` for an error status with an empty body. A navigation that becomes a download still succeeds. When `start --url` fails, its task and tab stay, so `browser navigate` can retry in them. `browser tab add` and `browser show` still open a failing URL without an error. Firefox and native Arc are unchanged.
 
 ## 0.2.5
@@ -125,11 +117,9 @@
 - On Linux, a browser is looked up on `PATH` before its standard install paths, so a second install earlier on `PATH` now wins for every browser type. On a box with snap Firefox and a Firefox unpacked into `~/.local/bin`, 0.2.4 launched the snap one, which cannot open a profile under `~/.config`, exited at once, and was reported as `A Firefox is already running on this profile directory`. Now the `~/.local` Firefox starts. macOS and Windows still prefer the standard install paths and use `PATH` only when none exists. On Linux, when a Firefox that `browser` launched exits before opening WebDriver BiDi and no other Firefox holds the profile, the error says so and names the binary and the profile directory; the snap hint appears only for a snap Firefox.
 
 ## 0.2.4
-
 - `browser show` opens a local file in native Arc. It created the tab at its https marker and then sent it to the `file:` URL, and Arc drops a tab sent from a web page to a file, so every show of a local report failed with "Arc closed the tab before it showed file://…". A file page is now created at itself, marked in its fragment (`#agents-browser-<uuid>`), and never navigated.
 
 ## 0.2.3
-
 - `browser click` with a ref or `--text` no longer prints a bare `Clicked` when nothing landed, and never clicks twice. It first asks the page what sits at the element's centre, then moves the mouse onto it and asks again, since a hover can open a menu over it. If something else covers the element (`div#veil "Accept cookies" covers button "Buy"`), or the move never reaches it (`the mouse is not reaching button "Buy" in this tab`), no mouse button is pressed: a `click` event is sent to the element instead, and the output says so (`so only a click event was sent to it, without mouse-down`), because widgets that act on mouse-down do not respond to it. A press that reaches the page but brings no `click` is reported and not repeated: `the click may not have reached button "Buy"; check the page`, or `the press reached button "Buy" but no click followed`. A disabled element exits 1 with `button "Buy" is disabled; nothing was clicked.`; that covers a control inside `<fieldset disabled>` and, new in this release, any element with `aria-disabled="true"`, which used to be clicked. On saucedemo.com a tab could stop taking mouse input after the login page; every click there printed `Clicked` while nothing happened, and an agent spent 9 turns finding out.
 - `browser text` reads lazy parts of a page first. A visible `include-fragment` with a `src` (GitHub's release assets and similar) is scrolled into view until it loads, for at most 4 s, and the page and any scrolled container are put back where they were. Hidden or failed fragments are skipped, so they add no wait. If the page does not answer within 2 s, this step is skipped and the text is read as before. A part still loading after that is reported on stderr (`1 part is still loading after 4 s; run \`browser text\` again to read it.`). The assets list used to read `Loading`, and `--grep` for a file name missed.
 - `browser text` and `browser evaluate` retry once, after 500 ms, when they arrive between a navigation and the new document (`Cannot find default execution context`), which happened right after `browser start`.
@@ -138,7 +128,6 @@
 ## 0.2.2
 
 0.2.1 was cut but never published: its release workflow had no npm credential. Everything below ships in 0.2.2, together with the release fix (#17).
-
 - `browser show` into native Arc uses an agent window when no other Arc window is visible. It skipped the recorded agent window and every retired one, so once the owner was working in one, every `show` failed with `"via": "none"` and "No visible Arc window shows a Space of Arc profile". Another visible window is still preferred, so a task's window is left alone whenever there is a choice (`pickShowSpace`).
 - `browser type --secret` works. It read bundles with `secrets export <name> --json`, a command the `secrets` CLI does not have, so every call failed with `Could not resolve secrets bundle`; a profile's `--secrets` binding failed the same way and launched without its variables. Values now come from `secrets exec`.
 - A secret from a bundle named after a site types only into a field on that site or its subdomains: `browser type "Password" --secret stripe.com/PASSWORD` on any other site, including a cross-origin iframe on a stripe.com page or a `--tab` aimed elsewhere, prints `Refused: this secret types only into stripe.com, and the field is on <host>. Nothing was typed.` and exits 1. A bundle whose name is not a host (`logins`) types anywhere, as before.
@@ -151,7 +140,6 @@
 - Every package is published with `npm publish --provenance`, so npm links each version to the commit and the GitHub Actions run that published it.
 
 ## 0.1.40
-
 - `browser show --help` says what showing a page twice does: it reloads and focuses the tab already showing it instead of opening another. The browser skill adds that a tab a task opened with `browser start` is never reused. Behavior is unchanged from 0.1.35.
 
 ## 0.1.39
@@ -160,7 +148,6 @@
 - A ref or integer that is not a whole number is rejected before the daemon is contacted. `browser hover abc` used to send `ref: NaN` (the socket wrote `"ref":null`); `click abc` already stopped with an error. `--timeout`, `--limit`, `--at-x`, `--at-y` and the other integer flags parse in base 10. A default or a repeated flag used to become `parseInt`'s radix, so `--at-x 10` with a previous value of 8 was read as octal. A value with anything but digits (`12abc`, `1.5`, `0x10`, an empty string, a negative ref) is now an error instead of being truncated or read as 0, and `wait --time 0` waits 0 ms instead of asking for a condition.
 
 ## 0.1.38
-
 - `browser show` on a box whose `browser.device` hub is another machine shows the page there, where the person reads it: a local file is copied to the hub's `~/.agents/.cache/remote-artifacts/<this machine>/<its absolute path>` over ssh (showing it again lands on the same path, so the hub reuses its tab), then the hub's own `show` opens it in its viewer, and `--json` adds `"device"`. It used to run `xdg-open` on the box itself, which on a machine with no display reported `{"via":"open"}` while nothing opened anywhere. A `file:` URL is copied the same way; any other URL opens as the hub sees it, so `http://localhost:3000` is the hub's own port. A `--profile` declared on this box still shows it here. The hub must be a macOS or Linux machine. The relay cannot carry a file, so a local file fails there with a clear error. The copy runs `scp -s` (SFTP, so the hub's shell never expands the path), which needs OpenSSH 8.7 or newer on this machine.
 - `browser show` succeeds only when the viewer confirms the page: a native Arc tab must report the page (or, after a redirect, any page other than the one it showed before) within 5 s, else a new tab is closed, and the OS handler must exit 0 (or still be running as the browser after 10 s). It used to report `"via":"open"` once `open`/`xdg-open` merely started. On Linux with no `DISPLAY` or `WAYLAND_DISPLAY` it fails at once, and every failure exits 1 and prints its reason. On Windows the OS handler is PowerShell's `Start-Process`, since `explorer.exe` exits 1 after opening.
 - `browser screenshot` works on native Arc. An Arc task's tabs open in an Arc window of the agent's own (recorded in `~/.agents/browser/run/arc-agent-window.json`), opened behind the user's apps the first time a task needs it and reused after that, so the user's window keeps its tab and Arc is not brought forward (on the test Mac the frontmost app and the user's selected tab were the same before and after). `screenshot` selects the task's tab in that window, captures the window by its macOS window number through the Computer helper (`computer screenshot --window-id`; `computer setup` holds the Screen Recording permission), keeps the frame only when the window's title is the tab's, and crops to the page, so Arc's sidebar listing the user's tabs is never in the image; it refuses unless the agent window's sidebar is anchored. Arc screenshots used to fail with "Native Arc does not support screenshot", and agents switched to another browser to get a picture. A task opened in the user's window before this change still refuses, and the skill now tells agents never to switch browsers for a step Arc cannot do, and to check a local file headlessly with `--device local` instead of `show`.
@@ -172,11 +159,9 @@
 - Two timestamped JSON-lines logs under `~/.agents/browser/logs/`, read with `tail` and `jq`. `actions/<UTC day>.jsonl` gets one record per request the CLI sends (command, task, profile, session, `ok`, `error`, `ms`), and files older than 30 days are removed when the daemon starts. `daemon.jsonl` records daemon start and stop, launches, closes, navigations, screenshots, reaper results, lost browser connections, save failures and a stale daemon version. URLs in both logs keep only origin and path, never credentials, query or fragment; a `data:` or `javascript:` URL keeps only its scheme. The same failure for the same task is written once, then at its 10th, 100th and 1000th occurrence with a `count`, and is written again once it has been quiet for ten minutes: on one machine the reaper had written 26,669 near-identical `Owned Arc tab has no stable id` lines to `browser-service.log`. At start, a `daemon.jsonl` over 10 MB rolls to `daemon.jsonl.1`, keeping three. `browser-service.log` now holds only the daemon's stderr, such as a crash. The empty usage-recording hooks are removed.
 
 ## 0.1.36
-
 - `browser show` works in Arc again. 0.1.35 raised the window holding the tab with `set index of window`, which Arc refuses (`AppleEvent handler failed (-10000)`), so every Arc `show` created the tab, failed and closed it. It now selects the tab and brings Arc to the front.
 
 ## 0.1.35
-
 - `browser show` opens the page in the configured viewer (`browser.viewer`, else `browser.profile`; `--profile` picks another, `--os-browser` keeps the OS handler) and reuses the tab already showing it. A tab no task owns whose URL matches, ignoring the `#fragment` and a trailing slash, is navigated to the URL asked for (so `report.html#section-3` lands on that section) and brought to the front, in a Chromium profile over CDP and in native Arc over Apple Events, where the window holding it is raised. Every call used to hand the URL to `open`/`xdg-open`, so an agent re-showing a report it had just updated left one more copy in the sidebar each time. `--json` reports `"reused": true` when it reused a tab; `--fresh` always opens a new one. It falls back to the OS handler only when the viewer is not a usable profile or the browser service cannot be reached, and `--json` then says so with `fellBackFrom` and `reason`; a viewer that refuses (its browser is not running, say) fails with the reason instead of opening a second copy elsewhere. Captures that `browser sessions` opens (`.html`, `.svg`) go through the viewer too.
 - Task history saves again on machines whose `history.db` predates the `native` column; every save there failed with `table tasks has no column named native`.
 - A browser profile that only another machine declares, such as `--profile comet-local` on a box where only `laptop` declares it, now runs on that machine exactly as `--device laptop` would, so the laptop's `browser remote-control` setting decides whether it may be driven. This machine's service used to open an SSH tunnel straight to the laptop's debugging port, which skipped that check. `browser start` and a page verb's first `--profile` forward and print `Using <profile> on <device>`; anything else that reaches the service with such a profile is refused with the `browser start --profile <name> --device <device>` command to run.
@@ -185,20 +170,16 @@
 - A browser that exits while `browser start` launches it is reported in its own words: the error names its exit code and the first five lines it wrote to stderr, such as Chromium's `No usable sandbox!` in a container under Docker's default seccomp profile. It used to surface only as `read ECONNRESET` or `CDP connection closed`.
 
 ## 0.1.34
-
 - `browser start --device NAME` and the verbs that follow it reach a device over HTTPS when `BROWSER_RELAY_URL` and `BROWSER_RELAY_TOKEN` are set, for a caller that cannot ssh to it, such as a cloud sandbox reaching a laptop behind NAT. The verb travels as argv, never a shell line, and a screenshot or PDF it writes comes back through the same relay. Unset, `--device` stays on ssh.
 
 ## 0.1.33
-
 - `browser text --grep` with no matching line says so on stderr and exits 0. Exiting 1 ended the agent's `&&` chain on a miss, which cost a turn in Browser Use Bench runs.
 - The skill tells agents to read with `text --css` and `text --grep` before writing an `evaluate` script; in Browser Use Bench runs on 0.1.32 they rarely used `--css`, and Claude Code refused many of their scripts.
 
 ## 0.1.32
-
 - `browser text --css <selector>` prints the text of each element the selector matches, one block per match, and `--attr <name>` prints each match's attribute instead (`href` and `src` absolute). In Browser Use Bench runs, 47 of 109 `evaluate` scripts were `querySelectorAll(...).map(...)` list extractions, and Claude Code refused many such scripts for a quote inside braces; a selector on the command line needs no script.
 
 ## 0.1.31
-
 - `browser evaluate` runs scripts as the DevTools console does, so a top-level `const` declared by an earlier call on the same page can be declared again. The skill's advice to put strings in `const` variables made the second script on a page fail with "Identifier … has already been declared".
 - The skill says `browser screenshot -o <path>` creates the folder; agents ran `mkdir -p shots` first, which Claude Code stops to ask about where only `browser` commands are allowed.
 
@@ -207,11 +188,9 @@
 - The skill shows how to write `evaluate` scripts that Claude Code runs without asking. Claude Code refuses a command with a quote inside `{…}` ("Contains brace with quote character") or a `\u00a0` escape ("Contains Unicode whitespace"); in a Browser Use Bench run that refused six of an agent's scripts. Each form the skill recommends was checked against headless Claude Code.
 
 ## 0.1.29
-
 - `browser text --grep <pattern>` prints only the lines that match (case-insensitive), two lines around each (`--context <n>`), after the title line; no match exits 1. On Browser Use Bench tasks, Claude Code asked before every `browser text | grep …` or `| python3 …` where only `browser` commands were allowed, five denied calls on one task. The skill now keeps filtering inside `browser`.
 
 ## 0.1.28
-
 - `browser evaluate --file -` reads the script from stdin (`browser evaluate --file - <<'JS' … JS`), also for a task on another machine, where the script is sent as the expression. On Browser Use Bench tasks, Claude Code allowed browser-cli only `browser …` commands, so the agent could not write a script file for `--file` and lost five turns to denied writes; Browser Use and browser-harness pipe Python to their CLI the same way.
 
 ## 0.1.27
@@ -264,7 +243,6 @@
 - Releases wait for npm to show the five platform packages together, then publish the launcher, instead of waiting for six packages one after another. npm took 2 to 10 minutes per package, so 0.1.20 and 0.1.21 overran the 30-minute publish job after every package was published, and were cancelled before the tag push and install check. The job limit is also raised to 60 minutes as a backstop.
 
 ## 0.1.21
-
 - `browser stop --service` works in a session with more than one browser task. It used to refuse with `Multiple browser tasks for this session — pass --task <name>`, and `--service` cannot be combined with `--task`, so the only way to load a new version's service code was to run it outside the agent session.
 - `browser start --profile <name>` runs on this machine when this machine declares `<name>`, even when the fleet browser hub (`defaultBrowserDevice`) is another device. Since 0.1.16 started reading the synced `defaultBrowserDevice`, such a start was forwarded to the hub. The hub then tunnelled back for a debugging port that a pipe-launched browser never opens, and failed with `Browser profile "s1-desktop" is declared on box-b, but nothing is speaking CDP on port 9226`. Page commands that name such a profile with `--profile` and no task (`browser navigate --profile s1-desktop <url>`) stay here too. A profile declared both here and on the hub now runs here. A bare start, `--profile default`, and a profile declared only elsewhere still go to the hub.
 
@@ -282,7 +260,6 @@
 - The browser skill teaches `--snapshot` on `click`, `type` and `press`, `browser text`, and chaining known steps in one shell call, instead of "run `refs` again after each action".
 
 ## 0.1.18
-
 - `browser remote-control` help, its on/off confirmations and the refusal on a gated machine name the two real cross-machine paths, `browser start --device <device>` and `agents ssh <device> browser …`, instead of a `browser --device` that page verbs reject.
 
 ## 0.1.17
@@ -313,7 +290,6 @@
   (`12 tasks.`). The `--json` shapes are unchanged.
 
 ## 0.1.15
-
 - `browser sessions` takes `--since <when>` / `--until <when>` (`2h`, `7d`, `4w`, `1mo`, `1y` or an ISO date, the same grammar as `sessions`) and `--limit <n>`, with the same semantics as `computer sessions`. The window applies to the picker, the printed listing and `--json`; an invalid value exits 2. The printed listing now stops at 50 rows by default and says how many it left out; `--json` stays unbounded unless `--limit` is given. The picker header names the active filters.
 - Generate the command reference and Markdown/JSON indexes from the registered
   commands, including examples and notes. The test script rejects stale references
@@ -334,7 +310,6 @@
   `profiles show` now prints logins for Arc profiles.
 
 ## 0.1.14
-
 - `browser profiles logins --json` prints a flat array with one
   `{"profile", "service", "account"}` row per detected login, so a script or
   agent hook can tell which profile is signed in to which service and as whom.
@@ -503,7 +478,6 @@
   them). All 0.1.4 changes below ship unchanged in 0.1.5.
 
 ## 0.1.4
-
 - `browser status` no longer goes blank when one Arc task is stale. A single Arc
   tab that had been moved to another window or Space — or closed — made `status`
   throw, and every profile vanished from the listing, including healthy ones. The

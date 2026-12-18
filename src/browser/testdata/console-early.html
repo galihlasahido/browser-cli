@@ -1,0 +1,6 @@
+<!doctype html>
+<title>Early console</title>
+<script>
+console.error('logged before capture');
+setTimeout(() => { throw new Error('thrown before capture'); }, 20);
+</script>
