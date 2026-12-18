@@ -107,6 +107,7 @@ import { registerHelpJsonCommand } from './help-json.js';
 import { bindArgument, intOption, pointArgument, refArgument } from './args.js';
 import { grepText } from '../browser/text-grep.js';
 import { buildExpectation, EXPECT_PAGE_SUMMARY } from './expect.js';
+import { ignoresHttpsErrors, withIgnoreHttpsErrors } from '../browser/chrome-options.js';
 
 /** Unambiguous session task inferred by the page-verb hook when --task is omitted. */
 let inferredTaskName: string | undefined;
@@ -887,6 +888,7 @@ function registerProfilesCommands(browser: Command): void {
     .option('-s, --secrets <bundle>', 'Secrets bundle to inject')
     .option('-d, --description <text>', 'Profile description')
     .option('--headless', 'Run in headless mode')
+    .option('--ignore-https-errors', 'Accept invalid TLS certificates, for a local dev server (Chromium-family only)')
     .option('--window <WxH>', `Window size in CSS pixels (default: ${DEFAULT_VIEWPORT.width}x${DEFAULT_VIEWPORT.height}, MacBook Pro 14")`)
     .option('--position <X,Y>', 'Window position on screen, e.g. 80,80')
     .option('--binary <path>', 'Absolute path to the browser/app binary (required with --browser custom)')
@@ -990,7 +992,7 @@ function registerProfilesCommands(browser: Command): void {
         launchPolicy: opts.attachOnly ? 'attach-only' : undefined,
         userDataDir: opts.userDataDir ? String(opts.userDataDir) : undefined,
         secrets: opts.secrets,
-        chrome: opts.headless ? { headless: true } : undefined,
+        chrome: withIgnoreHttpsErrors(opts.headless ? { headless: true } : undefined, Boolean(opts.ignoreHttpsErrors)),
         viewport,
       };
 
@@ -1032,6 +1034,8 @@ function registerProfilesCommands(browser: Command): void {
     .option('-s, --secrets <bundle>', 'Secrets bundle to inject')
     .option('--headless', 'Run in headless mode')
     .option('--no-headless', 'Run headed')
+    .option('--ignore-https-errors', 'Accept invalid TLS certificates, for a local dev server (Chromium-family only)')
+    .option('--no-ignore-https-errors', 'Validate TLS certificates again')
     .option('--window <WxH>', 'Window size in CSS pixels')
     .option('--position <X,Y>', 'Window position on screen, e.g. 80,80')
     .option('--binary <path>', 'Absolute path to the browser/app binary')
@@ -1087,7 +1091,7 @@ function registerProfilesCommands(browser: Command): void {
       // one boolean each, and leaves it undefined when neither was passed.
       if (opts.electron !== undefined) patch.electron = opts.electron || undefined;
 
-      if (opts.headless !== undefined || opts.window || opts.position) {
+      if (opts.headless !== undefined || opts.ignoreHttpsErrors !== undefined || opts.window || opts.position) {
         const current = await getProfile(name);
         if (!current) {
           console.error(`Profile "${name}" does not exist`);
@@ -1101,6 +1105,9 @@ function registerProfilesCommands(browser: Command): void {
           // a bare `chrome: {}` into the YAML and the change-detector would report
           // a phantom edit on an already-headed profile. Drop the key entirely.
           patch.chrome = Object.keys(chrome).length > 0 ? chrome : undefined;
+        }
+        if (opts.ignoreHttpsErrors !== undefined) {
+          patch.chrome = withIgnoreHttpsErrors(patch.chrome ?? current.chrome, Boolean(opts.ignoreHttpsErrors));
         }
         if (opts.window || opts.position) {
           const viewport = { ...(current.viewport ?? { width: DEFAULT_VIEWPORT.width, height: DEFAULT_VIEWPORT.height }) };
@@ -1253,6 +1260,7 @@ function registerProfilesCommands(browser: Command): void {
       }
       if (profile.secrets) console.log(`Secrets: ${profile.secrets}`);
       if (profile.chrome?.headless) console.log(`Headless: true`);
+      if (ignoresHttpsErrors(profile.chrome)) console.log('Ignores HTTPS errors: true');
 
       // Login state per known service: live session + account identity + whether
       // login creds are declared in the profile's secrets bundle.
