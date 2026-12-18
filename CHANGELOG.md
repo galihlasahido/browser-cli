@@ -7,6 +7,7 @@
 - `browser profiles create` and `edit` take `--ignore-https-errors` (and `edit --no-ignore-https-errors`) so a Chromium-family profile can open a local dev server whose certificate is not trusted. It stores `--ignore-certificate-errors` in the profile's `chrome.args`, and `profiles view` shows it.
 - `browser test <paths...>` runs `.sh` test scripts (files, or folders of them) and exits 1 if any exits non-zero. Each script gets its own task through `$AGENTS_BROWSER_TASK`, and `browser start` inside it uses that name through `$BROWSER_TEST_TASK`. `--retries`, `--timeout` and `--workers` control the run, failing scripts print their last 20 lines, and `--junit <path>` writes a JUnit XML report for CI.
 - `browser console` and `browser errors` now report what the page logged or threw before the first call. Chrome replays those messages when console capture is enabled, but the listeners were attached after the enable request, so the replay was dropped and a page that failed while loading looked clean.
+- `browser type --clear` now empties an ordinary `<input>` or `<textarea>` before typing, and `browser type <target> "" --clear` leaves it empty. It used to clear only rich-text editors, so typing into a filled input appended to its value.
 
 ## 0.2.28
 

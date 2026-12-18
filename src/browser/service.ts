@@ -61,7 +61,7 @@ import {
 import { taskMatchesCaller } from './caller-identity.js';
 import { pageText, readerText } from './frames.js';
 import { getRefs, resolveRefToCoords, describeRefs, healRef, type RefOpts, type RefNode, type RefSnapshot, refStillMatches } from './refs.js';
-import { clickAtCoords, coverAt, armClickProbe, clickInDom, hoverAtCoords, scrollAtCoords, typeText, pressKey, focusNode, typeIntoValueInput, chooseNativeOption, nodeOrigin } from './input.js';
+import { clickAtCoords, coverAt, armClickProbe, clickInDom, hoverAtCoords, scrollAtCoords, typeText, pressKey, focusNode, clearValueField, typeIntoValueInput, chooseNativeOption, nodeOrigin } from './input.js';
 import { assertSecretSite } from './secret-ref.js';
 import { typeEditorText } from './editor.js';
 import {
@@ -2677,9 +2677,10 @@ export class BrowserService {
           reads = valueInput.reads;
         } else {
           if (node.backendNodeId) {
+            if (clear) await clearValueField(conn.cdp, node.sessionId ?? sessionId, node.backendNodeId);
             await focusNode(conn.cdp, node.sessionId ?? sessionId, node.backendNodeId);
           }
-          await typeText(conn.cdp, node.sessionId ?? sessionId, text);
+          if (text) await typeText(conn.cdp, node.sessionId ?? sessionId, text);
         }
       }
       return { reads, ...(await this.settled(settle, opts, conn, task, shortId)) };
