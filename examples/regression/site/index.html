@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Masuk - Contoh</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:32rem;margin:2rem auto;padding:0 1rem}
+label{display:block;margin-top:1rem}
+input[type=email],input[type=password]{width:100%;padding:.5rem;box-sizing:border-box}
+.galat{color:#b00020;min-height:1.2em;margin:.25rem 0 0}
+button{margin-top:1rem;padding:.5rem 1rem}
+#menu{display:none}
+@media (max-width:600px){#menu{display:inline-block}nav.utama{display:none}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<nav class="utama"><a href="tabel.html">Daftar laporan</a></nav>
+<button id="menu" type="button" aria-label="Menu">Menu</button>
+<section id="halaman-masuk">
+<h1>Masuk</h1>
+<form id="form" novalidate>
+<label for="email">Email</label>
+<input id="email" type="email" required autocomplete="off">
+<p class="galat" id="galat-email" role="alert" hidden></p>
+<label for="sandi">Password</label>
+<input id="sandi" type="password" required minlength="8" autocomplete="off">
+<p class="galat" id="galat-sandi" role="alert" hidden></p>
+<label><input id="ingat" type="checkbox"> Ingat saya</label>
+<p class="galat" id="galat-form" role="alert" hidden></p>
+<button id="kirim" type="submit" disabled>Masuk</button>
+</form>
+</section>
+<section id="halaman-beranda" hidden>
+<h1>Beranda</h1>
+<p id="sambutan"></p>
+<button id="keluar" type="button">Keluar</button>
+</section>
+<script src="app.js"></script>
+</body>
+</html>

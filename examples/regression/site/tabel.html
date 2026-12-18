@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="id">
+<head><meta charset="utf-8"><title>Daftar laporan - Contoh</title></head>
+<body>
+<h1>Daftar laporan</h1>
+<label for="cari">Cari</label>
+<input id="cari" type="search">
+<table><thead><tr><th>Laporan</th><th>Periode</th><th>Jumlah</th></tr></thead>
+<tbody id="isi">
+<tr><td>Penjualan</td><td>Januari 2026</td><td>10</td></tr>
+<tr><td>Penjualan</td><td>Februari 2026</td><td>12</td></tr>
+<tr><td>Pembelian</td><td>Januari 2026</td><td>7</td></tr>
+<tr><td>Pembelian</td><td>Maret 2026</td><td>9</td></tr>
+<tr><td>Persediaan</td><td>April 2026</td><td>4</td></tr>
+</tbody></table>
+<p id="kosong" hidden>Tidak ada data</p>
+<p id="total">Total: 5 laporan</p>
+<script>
+const baris = [...document.querySelectorAll('#isi tr')];
+document.getElementById('cari').addEventListener('input', (e) => {
+  const q = e.target.value.toLowerCase();
+  let n = 0;
+  for (const r of baris) { const cocok = r.textContent.toLowerCase().includes(q); r.hidden = !cocok; if (cocok) n++; }
+  document.getElementById('kosong').hidden = n !== 0;
+  document.getElementById('total').textContent = 'Total: ' + n + ' laporan';
+});
+</script>
+</body></html>
