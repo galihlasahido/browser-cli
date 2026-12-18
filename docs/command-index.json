@@ -1022,6 +1022,15 @@
               "negate": false
             },
             {
+              "flags": "--ignore-https-errors",
+              "description": "Accept invalid TLS certificates, for a local dev server (Chromium-family only)",
+              "long": "--ignore-https-errors",
+              "required": false,
+              "optional": false,
+              "variadic": false,
+              "negate": false
+            },
+            {
               "flags": "--window <WxH>",
               "description": "Window size in CSS pixels (default: 1512x982, MacBook Pro 14\")",
               "long": "--window",
@@ -1192,6 +1201,24 @@
               "flags": "--no-headless",
               "description": "Run headed",
               "long": "--no-headless",
+              "required": false,
+              "optional": false,
+              "variadic": false,
+              "negate": true
+            },
+            {
+              "flags": "--ignore-https-errors",
+              "description": "Accept invalid TLS certificates, for a local dev server (Chromium-family only)",
+              "long": "--ignore-https-errors",
+              "required": false,
+              "optional": false,
+              "variadic": false,
+              "negate": false
+            },
+            {
+              "flags": "--no-ignore-https-errors",
+              "description": "Validate TLS certificates again",
+              "long": "--no-ignore-https-errors",
               "required": false,
               "optional": false,
               "variadic": false,

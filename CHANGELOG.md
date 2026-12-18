@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `browser profiles create` and `edit` take `--ignore-https-errors` (and `edit --no-ignore-https-errors`) so a Chromium-family profile can open a local dev server whose certificate is not trusted. It stores `--ignore-certificate-errors` in the profile's `chrome.args`, and `profiles view` shows it.
+
 ## 0.2.28
 
 - npm describes browser-cli as cheaper and taking fewer turns than Playwright MCP in a published benchmark, instead of "fastest of four tools": the Dec 16 run found it about as fast as Playwright MCP. The README opens with the three-agent demo and lists `npx skills add phnx-labs/browser-cli` first.
