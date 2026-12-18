@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "command": "browser",
   "description": "Drive real browsers with their profiles and cookies from the command line. Agents use a persistent task to navigate pages, inspect elements, interact with forms, capture screenshots and network traffic, then close the task. A local IPC service manages browser processes and tabs, using Chrome DevTools Protocol, Firefox WebDriver BiDi or native Arc control; tasks can also run on another machine over SSH.",
-  "groups": 43,
-  "commands": 66,
+  "groups": 44,
+  "commands": 67,
   "root": {
     "name": "browser",
     "path": "",
@@ -526,6 +526,126 @@
           "description": "Path to a .js file whose contents will be evaluated (`-` reads stdin)",
           "short": "-f",
           "long": "--file",
+          "required": true,
+          "optional": false,
+          "variadic": false,
+          "negate": false
+        },
+        {
+          "flags": "-h, --help",
+          "description": "display help for command",
+          "short": "-h",
+          "long": "--help",
+          "required": false,
+          "optional": false,
+          "variadic": false,
+          "negate": false
+        }
+      ],
+      "subcommands": []
+    },
+    {
+      "name": "expect",
+      "path": "expect",
+      "aliases": [],
+      "description": "Assert the page matches, retrying until --timeout; exits 1 with what the page showed when it does not",
+      "args": [],
+      "options": [
+        {
+          "flags": "--task <name>",
+          "description": "Task name (defaults to $AGENTS_BROWSER_TASK, else the caller's live task)",
+          "long": "--task",
+          "required": true,
+          "optional": false,
+          "variadic": false,
+          "negate": false
+        },
+        {
+          "flags": "--device <name>",
+          "description": "Not valid here — bind the device at `browser start --device`",
+          "long": "--device",
+          "required": true,
+          "optional": false,
+          "variadic": false,
+          "negate": false
+        },
+        {
+          "flags": "-t, --tab <tabId>",
+          "description": "Tab ID (defaults to current)",
+          "short": "-t",
+          "long": "--tab",
+          "required": true,
+          "optional": false,
+          "variadic": false,
+          "negate": false
+        },
+        {
+          "flags": "--text <text>",
+          "description": "The page text contains this",
+          "long": "--text",
+          "required": true,
+          "optional": false,
+          "variadic": false,
+          "negate": false
+        },
+        {
+          "flags": "--title <text>",
+          "description": "The page title contains this",
+          "long": "--title",
+          "required": true,
+          "optional": false,
+          "variadic": false,
+          "negate": false
+        },
+        {
+          "flags": "--url <pattern>",
+          "description": "The URL contains this text, or matches a pattern where * is any text",
+          "long": "--url",
+          "required": true,
+          "optional": false,
+          "variadic": false,
+          "negate": false
+        },
+        {
+          "flags": "--selector <css>",
+          "description": "An element matching this selector exists",
+          "long": "--selector",
+          "required": true,
+          "optional": false,
+          "variadic": false,
+          "negate": false
+        },
+        {
+          "flags": "--visible",
+          "description": "With --selector: the first match takes up space on the page",
+          "long": "--visible",
+          "required": false,
+          "optional": false,
+          "variadic": false,
+          "negate": false
+        },
+        {
+          "flags": "--count <n>",
+          "description": "With --selector: exactly this many elements match",
+          "long": "--count",
+          "required": true,
+          "optional": false,
+          "variadic": false,
+          "negate": false
+        },
+        {
+          "flags": "--not",
+          "description": "Invert: pass only when the conditions do not hold",
+          "long": "--not",
+          "required": false,
+          "optional": false,
+          "variadic": false,
+          "negate": false
+        },
+        {
+          "flags": "--timeout <ms>",
+          "description": "Retry for this long before failing (default 5000)",
+          "long": "--timeout",
           "required": true,
           "optional": false,
           "variadic": false,

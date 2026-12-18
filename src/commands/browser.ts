@@ -106,6 +106,7 @@ import { registerSkillsCommand } from './skills.js';
 import { registerHelpJsonCommand } from './help-json.js';
 import { bindArgument, intOption, pointArgument, refArgument } from './args.js';
 import { grepText } from '../browser/text-grep.js';
+import { buildExpectation, EXPECT_PAGE_SUMMARY } from './expect.js';
 
 /** Unambiguous session task inferred by the page-verb hook when --task is omitted. */
 let inferredTaskName: string | undefined;
@@ -200,6 +201,7 @@ const TASK_ROUTED_COMMANDS = new Set([
   'requests',
   'responsebody',
   'wait',
+  'expect',
   'download',
   'record',
   'waitdownload',
@@ -449,7 +451,7 @@ const BROWSER_HELP_GROUPS = [
   { title: 'Fast action loop', names: ['stream'] },
   {
     title: 'Drive the page',
-    names: ['navigate', 'tabs', 'text', 'screenshot', 'evaluate', 'click', 'type', 'select', 'press', 'dialog', 'wait'],
+    names: ['navigate', 'tabs', 'text', 'screenshot', 'evaluate', 'click', 'type', 'select', 'press', 'dialog', 'wait', 'expect'],
   },
   {
     title: 'Capture evidence',
@@ -3784,6 +3786,47 @@ function registerTaskCommands(browser: Command): void {
       }
 
       console.log('Wait condition met');
+    });
+
+  browser
+    .command('expect')
+    .description('Assert the page matches, retrying until --timeout; exits 1 with what the page showed when it does not')
+    .option(TASK_OPTION_FLAG, TASK_OPTION_DESC)
+    .option(DEVICE_ON_PAGE_VERB_FLAG, DEVICE_ON_PAGE_VERB_DESC)
+    .option('-t, --tab <tabId>', 'Tab ID (defaults to current)')
+    .option('--text <text>', 'The page text contains this')
+    .option('--title <text>', 'The page title contains this')
+    .option('--url <pattern>', 'The URL contains this text, or matches a pattern where * is any text')
+    .option('--selector <css>', 'An element matching this selector exists')
+    .option('--visible', 'With --selector: the first match takes up space on the page')
+    .option('--count <n>', 'With --selector: exactly this many elements match', intOption)
+    .option('--not', 'Invert: pass only when the conditions do not hold')
+    .option('--timeout <ms>', 'Retry for this long before failing (default 5000)', intOption)
+    .action(async (opts) => {
+      const task = resolveTaskName(opts);
+      let expectation;
+      try {
+        expectation = buildExpectation(opts);
+      } catch (err) {
+        console.error((err as Error).message);
+        process.exit(1);
+      }
+      const response = await sendIPCRequest({
+        action: 'wait',
+        task,
+        tabId: opts.tab,
+        waitType: 'function',
+        waitValue: expectation.expression,
+        timeout: opts.timeout ?? 5000,
+      });
+      if (response.ok) {
+        console.log(`Expectation met: ${expectation.description}`);
+        return;
+      }
+      const seen = await sendIPCRequest({ action: 'evaluate', task, tabId: opts.tab, expr: EXPECT_PAGE_SUMMARY });
+      console.error(`Expected ${expectation.description}, not met within ${opts.timeout ?? 5000}ms`);
+      if (seen.ok) console.error(`The page showed: ${String(seen.result)}`);
+      process.exit(1);
     });
 
   // ─── Downloads ───────────────────────────────────────────────────────────────

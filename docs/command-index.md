@@ -9,7 +9,7 @@ Every `browser` command and subcommand, with its argument names and one-line des
 - Full option lists live in [`command-index.json`](command-index.json); the searchable page is [`command-reference.html`](command-reference.html).
 - `browser <command> --help` shows the help for one command.
 
-_43 command groups · 66 commands._
+_44 command groups · 67 commands._
 
 ## click: Click an element by ref, by its visible name with --text, or raw coordinates with --at X,Y
 
@@ -64,6 +64,12 @@ _aliases: eval_
 
 ```
 browser evaluate [expression]  Evaluate JavaScript in current tab
+```
+
+## expect: Assert the page matches, retrying until --timeout; exits 1 with what the page showed when it does not
+
+```
+browser expect  Assert the page matches, retrying until --timeout; exits 1 with what the page showed when it does not
 ```
 
 ## help: Show help for a command; --json prints every command, argument and option as JSON

@@ -39,6 +39,7 @@ browser text                                         # title, URL and the page's
 browser text --grep "Total|Tax"                      # only the matching lines
 browser text --css ".product"                        # each match's text, one block per match
 browser text --css ".product a" --attr href          # or each match's attribute; no script needed
+browser expect --text "Order placed"              # check the page, retrying; exits 1 when it never matches
 browser evaluate "document.title"                    # JavaScript, when the page text is not enough
 browser evaluate --file - <<'JS'                     # read other pages: one expression on stdin
 const base = '/catalogue/'; const urls = ['page-1.html', 'page-2.html'];
