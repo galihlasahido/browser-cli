@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `browser console` and `browser errors` now report what the page logged or threw before the first call. Chrome replays those messages when console capture is enabled, but the listeners were attached after the enable request, so the replay was dropped and a page that failed while loading looked clean.
+
 ## 0.2.28
 
 - npm describes browser-cli as cheaper and taking fewer turns than Playwright MCP in a published benchmark, instead of "fastest of four tools": the Dec 16 run found it about as fast as Playwright MCP. The README opens with the three-agent demo and lists `npx skills add phnx-labs/browser-cli` first.

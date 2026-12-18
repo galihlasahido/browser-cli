@@ -3490,14 +3490,12 @@ export class BrowserService {
     const key = `${sessionId}:Runtime`;
     if (this.enabledSessions.get(sessionId)?.has('Runtime')) return;
 
-    await conn.cdp.send('Runtime.enable', {}, sessionId);
-
     if (!this.enabledSessions.has(sessionId)) {
       this.enabledSessions.set(sessionId, new Set());
     }
     this.enabledSessions.get(sessionId)!.add('Runtime');
 
-    conn.cdp.on('Runtime.consoleAPICalled', (params: any, eventSessionId?: string) => {
+    const onConsole = (params: any, eventSessionId?: string) => {
       if (eventSessionId !== sessionId) return;
       const taskId = this.findTaskBySession(conn, sessionId);
       if (!taskId) return;
@@ -3514,9 +3512,9 @@ export class BrowserService {
       const logs = this.consoleLogs.get(taskId)!;
       logs.push(entry);
       if (logs.length > 1000) logs.shift();
-    });
+    };
 
-    conn.cdp.on('Runtime.exceptionThrown', (params: any, eventSessionId?: string) => {
+    const onException = (params: any, eventSessionId?: string) => {
       if (eventSessionId !== sessionId) return;
       const taskId = this.findTaskBySession(conn, sessionId);
       if (!taskId) return;
@@ -3534,7 +3532,18 @@ export class BrowserService {
       const errors = this.pageErrors.get(taskId)!;
       errors.push(entry);
       if (errors.length > 500) errors.shift();
-    });
+    };
+
+    conn.cdp.on('Runtime.consoleAPICalled', onConsole);
+    conn.cdp.on('Runtime.exceptionThrown', onException);
+    try {
+      await conn.cdp.send('Runtime.enable', {}, sessionId);
+    } catch (error) {
+      conn.cdp.off('Runtime.consoleAPICalled', onConsole);
+      conn.cdp.off('Runtime.exceptionThrown', onException);
+      this.enabledSessions.get(sessionId)?.delete('Runtime');
+      throw error;
+    }
   }
 
   async getConsoleLogs(
