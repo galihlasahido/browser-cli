@@ -314,6 +314,29 @@ export async function typeIntoValueInput(
   return { reads: result.value ?? '' };
 }
 
+export async function clearValueField(cdp: CDPClient, sessionId: string, backendNodeId: number): Promise<void> {
+  const { object } = await cdp.send<{ object: { objectId?: string } }>('DOM.resolveNode', { backendNodeId }, sessionId);
+  if (!object.objectId) return;
+  try {
+    await cdp.send(
+      'Runtime.callFunctionOn',
+      { objectId: object.objectId, functionDeclaration: CLEAR_VALUE_FIELD_FN, returnByValue: true },
+      sessionId,
+    );
+  } finally {
+    await cdp.send('Runtime.releaseObject', { objectId: object.objectId }, sessionId).catch(() => {});
+  }
+}
+
+const CLEAR_VALUE_FIELD_FN = `function() {
+  const el = this;
+  const proto = el.tagName === 'INPUT' ? HTMLInputElement.prototype : el.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : null;
+  if (!proto || el.value === '') return false;
+  Object.getOwnPropertyDescriptor(proto, 'value').set.call(el, '');
+  el.dispatchEvent(new Event('input', { bubbles: true }));
+  return true;
+}`;
+
 const VALUE_FORMATS: Record<string, string> = {
   time: 'HH:MM, 24-hour (19:45) or with AM/PM (7:45 PM)',
   date: 'YYYY-MM-DD (2026-10-18)',

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `browser type --clear` now empties an ordinary `<input>` or `<textarea>` before typing, and `browser type <target> "" --clear` leaves it empty. It used to clear only rich-text editors, so typing into a filled input appended to its value.
+
 ## 0.2.28
 
 - npm describes browser-cli as cheaper and taking fewer turns than Playwright MCP in a published benchmark, instead of "fastest of four tools": the Dec 16 run found it about as fast as Playwright MCP. The README opens with the three-agent demo and lists `npx skills add phnx-labs/browser-cli` first.

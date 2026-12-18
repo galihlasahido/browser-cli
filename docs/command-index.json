@@ -3458,7 +3458,7 @@
         },
         {
           "flags": "--clear",
-          "description": "Clear editor content before typing",
+          "description": "Clear the field or editor before typing; with empty text it only empties it",
           "long": "--clear",
           "required": false,
           "optional": false,

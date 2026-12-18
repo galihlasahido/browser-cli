@@ -1053,7 +1053,7 @@ export class BrowserIPCServer {
 
       case 'type': {
         const typeTarget = request.ref ?? request.name;
-        if (!request.task || typeTarget === undefined || !request.text) {
+        if (!request.task || typeTarget === undefined || request.text === undefined) {
           return { ok: false, error: 'Task, ref or name, and text required' };
         }
         const typed = await this.service.type(request.task, typeTarget, request.text, request.tabId, request.clear, {
