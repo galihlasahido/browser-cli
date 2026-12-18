@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `browser expect` also checks one element's state, for form validation: `--selector` with `--has-text`, `--value`, `--attr name[=value]`, `--enabled`, `--disabled` and `--checked`, and the page text against a regular expression with `--matches`.
+
 - `browser expect` asserts what the page shows: `--text`, `--title`, `--url`, `--selector` with `--visible` or `--count`, and `--not` to invert. It retries until `--timeout` (5 s by default) and exits 1 with the page's title, URL and the start of its text when the expectation is not met, so a script can use it as a test step.
 - `browser profiles create` and `edit` take `--ignore-https-errors` (and `edit --no-ignore-https-errors`) so a Chromium-family profile can open a local dev server whose certificate is not trusted. It stores `--ignore-certificate-errors` in the profile's `chrome.args`, and `profiles view` shows it.
 - `browser test <paths...>` runs `.sh` test scripts (files, or folders of them) and exits 1 if any exits non-zero. Each script gets its own task through `$AGENTS_BROWSER_TASK`, and `browser start` inside it uses that name through `$BROWSER_TEST_TASK`. `--retries`, `--timeout` and `--workers` control the run, failing scripts print their last 20 lines, and `--junit <path>` writes a JUnit XML report for CI.

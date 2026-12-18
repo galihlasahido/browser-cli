@@ -2,7 +2,8 @@ import { expect, it } from 'bun:test';
 import { buildExpectation } from './expect.js';
 import { buildProgram } from '../index.js';
 
-type Page = { text: string; title: string; href: string; elements: Record<string, { visible: boolean }[]> };
+type El = { visible: boolean; text?: string; value?: string; attrs?: Record<string, string>; disabled?: boolean; checked?: boolean };
+type Page = { text: string; title: string; href: string; elements: Record<string, El[]> };
 
 function run(expression: string, page: Page): unknown {
   const find = (css: string) => page.elements[css] ?? [];
@@ -11,7 +12,18 @@ function run(expression: string, page: Page): unknown {
     title: page.title,
     querySelector: (css: string) => {
       const first = find(css)[0];
-      return first ? { offsetWidth: first.visible ? 1 : 0, offsetHeight: 0, getClientRects: () => [] } : null;
+      if (!first) return null;
+      return {
+        offsetWidth: first.visible ? 1 : 0,
+        offsetHeight: 0,
+        getClientRects: () => [],
+        textContent: first.text ?? '',
+        value: first.value,
+        disabled: first.disabled ?? false,
+        checked: first.checked ?? false,
+        hasAttribute: (n: string) => n in (first.attrs ?? {}),
+        getAttribute: (n: string) => first.attrs?.[n] ?? null,
+      };
     },
     querySelectorAll: (css: string) => find(css),
   };
@@ -22,7 +34,14 @@ const page: Page = {
   text: 'Daftar tagihan Januari',
   title: 'Beranda - Toko',
   href: 'https://localhost:3000/tagihan-saya?x=1',
-  elements: { 'a.unduh': [{ visible: true }, { visible: false }], '.sembunyi': [{ visible: false }] },
+  elements: {
+    'a.unduh': [{ visible: true }, { visible: false }],
+    '.sembunyi': [{ visible: false }],
+    '#email': [{ visible: true, value: 'a@b.id', attrs: { type: 'email', required: '' } }],
+    '#kirim': [{ visible: true, disabled: true, text: 'Kirim' }],
+    '#setuju': [{ visible: true, checked: true }],
+    '#galat-email': [{ visible: true, text: 'Alamat email wajib diisi' }],
+  },
 };
 
 it('builds text, title, url and selector conditions', () => {
@@ -55,4 +74,34 @@ it('registers expect with the task and tab options', () => {
   const cmd = buildProgram().commands.find((c) => c.name() === 'expect')!;
   const flags = cmd.options.map((o) => o.long);
   expect(flags).toEqual(expect.arrayContaining(['--task', '--tab', '--text', '--url', '--selector', '--not', '--timeout']));
+});
+
+it('checks the state of the first matching element', () => {
+  const ok = (c: Parameters<typeof buildExpectation>[0]) => run(buildExpectation(c).expression, page);
+  expect(ok({ selector: '#email', value: 'a@b.id' })).toBe(true);
+  expect(ok({ selector: '#email', value: 'lain' })).toBe(false);
+  expect(ok({ selector: '#email', attr: 'type=email' })).toBe(true);
+  expect(ok({ selector: '#email', attr: 'required' })).toBe(true);
+  expect(ok({ selector: '#email', attr: 'type=text' })).toBe(false);
+  expect(ok({ selector: '#kirim', disabled: true })).toBe(true);
+  expect(ok({ selector: '#kirim', enabled: true })).toBe(false);
+  expect(ok({ selector: '#setuju', checked: true })).toBe(true);
+  expect(ok({ selector: '#galat-email', visible: true, hasText: 'wajib' })).toBe(true);
+  expect(ok({ selector: '#galat-email', hasText: 'salah' })).toBe(false);
+  expect(ok({ selector: '#tidak-ada', hasText: 'x' })).toBe(false);
+  expect(ok({ selector: '#tidak-ada', not: true })).toBe(true);
+});
+
+it('matches page text against a regular expression and rejects a bad one', () => {
+  expect(run(buildExpectation({ matches: 'tagihan\\s+Jan' }).expression, page)).toBe(true);
+  expect(run(buildExpectation({ matches: '^Daftar' }).expression, page)).toBe(true);
+  expect(run(buildExpectation({ matches: '\\d{4}' }).expression, page)).toBe(false);
+  expect(() => buildExpectation({ matches: '(' })).toThrow('regular expression');
+});
+
+it('refuses element checks without a selector and contradictory states', () => {
+  expect(() => buildExpectation({ text: 'x', value: 'a' })).toThrow('--selector');
+  expect(() => buildExpectation({ text: 'x', checked: true })).toThrow('--selector');
+  expect(() => buildExpectation({ selector: '#a', enabled: true, disabled: true })).toThrow('not both');
+  expect(() => buildExpectation({ selector: '#a', attr: '=x' })).toThrow('name');
 });

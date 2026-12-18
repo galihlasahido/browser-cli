@@ -616,9 +616,72 @@
           "negate": false
         },
         {
+          "flags": "--matches <regex>",
+          "description": "The page text matches this regular expression",
+          "long": "--matches",
+          "required": true,
+          "optional": false,
+          "variadic": false,
+          "negate": false
+        },
+        {
           "flags": "--visible",
           "description": "With --selector: the first match takes up space on the page",
           "long": "--visible",
+          "required": false,
+          "optional": false,
+          "variadic": false,
+          "negate": false
+        },
+        {
+          "flags": "--has-text <text>",
+          "description": "With --selector: the first match's text contains this",
+          "long": "--has-text",
+          "required": true,
+          "optional": false,
+          "variadic": false,
+          "negate": false
+        },
+        {
+          "flags": "--value <text>",
+          "description": "With --selector: the first match's value (input, select, textarea) equals this",
+          "long": "--value",
+          "required": true,
+          "optional": false,
+          "variadic": false,
+          "negate": false
+        },
+        {
+          "flags": "--attr <name[=value]>",
+          "description": "With --selector: the first match has this attribute, or this attribute value",
+          "long": "--attr",
+          "required": true,
+          "optional": true,
+          "variadic": false,
+          "negate": false
+        },
+        {
+          "flags": "--enabled",
+          "description": "With --selector: the first match is not disabled",
+          "long": "--enabled",
+          "required": false,
+          "optional": false,
+          "variadic": false,
+          "negate": false
+        },
+        {
+          "flags": "--disabled",
+          "description": "With --selector: the first match is disabled",
+          "long": "--disabled",
+          "required": false,
+          "optional": false,
+          "variadic": false,
+          "negate": false
+        },
+        {
+          "flags": "--checked",
+          "description": "With --selector: the first match (checkbox, radio) is checked",
+          "long": "--checked",
           "required": false,
           "optional": false,
           "variadic": false,
