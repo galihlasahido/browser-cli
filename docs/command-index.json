@@ -706,6 +706,15 @@
           "negate": false
         },
         {
+          "flags": "--no-console-errors",
+          "description": "Fail when the page logged console.error or threw an uncaught exception; checked once, after the other conditions, and usable alone",
+          "long": "--no-console-errors",
+          "required": false,
+          "optional": false,
+          "variadic": false,
+          "negate": true
+        },
+        {
           "flags": "--timeout <ms>",
           "description": "Retry for this long before failing (default 5000)",
           "long": "--timeout",

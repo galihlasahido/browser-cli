@@ -101,3 +101,20 @@ export function buildExpectation(c: ExpectConditions): { expression: string; des
 }
 
 export const EXPECT_PAGE_SUMMARY = `JSON.stringify({ title: document.title, url: location.href, text: document.body.innerText.slice(0, 200) })`;
+
+export function hasPageConditions(c: ExpectConditions): boolean {
+  return [c.text, c.matches, c.title, c.url, c.selector].some((value) => value !== undefined);
+}
+
+export interface ConsoleProblems {
+  logs: { text: string; url?: string; line?: number }[];
+  errors: { message: string }[];
+}
+
+export function describeConsoleProblems({ logs, errors }: ConsoleProblems): string[] {
+  const where = (url?: string, line?: number) => (url ? ` (${url}${line !== undefined ? `:${line + 1}` : ''})` : '');
+  return [
+    ...logs.map((entry) => `console.error: ${entry.text}${where(entry.url, entry.line)}`),
+    ...errors.map((entry) => `uncaught: ${entry.message.split('\n')[0]}`),
+  ];
+}
