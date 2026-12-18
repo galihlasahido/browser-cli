@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "command": "browser",
   "description": "Drive real browsers with their profiles and cookies from the command line. Agents use a persistent task to navigate pages, inspect elements, interact with forms, capture screenshots and network traffic, then close the task. A local IPC service manages browser processes and tabs, using Chrome DevTools Protocol, Firefox WebDriver BiDi or native Arc control; tasks can also run on another machine over SSH.",
-  "groups": 44,
-  "commands": 67,
+  "groups": 45,
+  "commands": 68,
   "root": {
     "name": "browser",
     "path": "",
@@ -3436,6 +3436,72 @@
           "description": "Output machine-readable JSON",
           "long": "--json",
           "required": false,
+          "optional": false,
+          "variadic": false,
+          "negate": false
+        },
+        {
+          "flags": "-h, --help",
+          "description": "display help for command",
+          "short": "-h",
+          "long": "--help",
+          "required": false,
+          "optional": false,
+          "variadic": false,
+          "negate": false
+        }
+      ],
+      "subcommands": []
+    },
+    {
+      "name": "test",
+      "path": "test",
+      "aliases": [],
+      "description": "Run browser test scripts (.sh files or folders of them); each gets its own task and the run fails if any script exits non-zero",
+      "args": [
+        {
+          "name": "paths",
+          "required": true,
+          "variadic": true,
+          "description": ""
+        }
+      ],
+      "options": [
+        {
+          "flags": "--retries <n>",
+          "description": "Run a failing script again up to this many times",
+          "long": "--retries",
+          "required": true,
+          "optional": false,
+          "variadic": false,
+          "negate": false,
+          "defaultValue": 0
+        },
+        {
+          "flags": "--timeout <ms>",
+          "description": "Kill a script that runs longer than this (default 120000)",
+          "long": "--timeout",
+          "required": true,
+          "optional": false,
+          "variadic": false,
+          "negate": false,
+          "defaultValue": 120000
+        },
+        {
+          "flags": "--workers <n>",
+          "description": "Run this many scripts at once; start the profile's browser first, because simultaneous cold starts of one profile can collide",
+          "long": "--workers",
+          "required": true,
+          "optional": false,
+          "variadic": false,
+          "negate": false,
+          "defaultValue": 1
+        },
+        {
+          "flags": "--junit <path>",
+          "description": "Write a JUnit XML report to this path",
+          "long": "--junit",
+          "required": true,
           "optional": false,
           "variadic": false,
           "negate": false

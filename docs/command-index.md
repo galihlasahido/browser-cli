@@ -9,7 +9,7 @@ Every `browser` command and subcommand, with its argument names and one-line des
 - Full option lists live in [`command-index.json`](command-index.json); the searchable page is [`command-reference.html`](command-reference.html).
 - `browser <command> --help` shows the help for one command.
 
-_44 command groups · 67 commands._
+_45 command groups · 68 commands._
 
 ## click: Click an element by ref, by its visible name with --text, or raw coordinates with --at X,Y
 
@@ -263,6 +263,12 @@ browser tabs  List tabs open for the current task; --all shows every tab open in
 
 ```
 browser tasks  List all browser tasks
+```
+
+## test: Run browser test scripts (.sh files or folders of them); each gets its own task and the run fails if any script exits non-zero
+
+```
+browser test <paths...>  Run browser test scripts (.sh files or folders of them); each gets its own task and the run fails if any script exits non-zero
 ```
 
 ## text: Print the tab's title and URL, then the text a reader sees on the page, open shadow roots included, and, in Chromium-family browsers, inside its iframes
