@@ -20,11 +20,3 @@ masuk_sebagai() {
 kirim_form() {
   browser click --text "Masuk" --no-wait >/dev/null
 }
-
-konsol_bersih() {
-  local konsol galat
-  konsol="$(browser console --level error 2>&1)"
-  galat="$(browser errors 2>&1)"
-  [ "$konsol" = "No console logs" ] || { echo "Console errors: $konsol" >&2; return 1; }
-  [ "$galat" = "No errors" ] || { echo "Page errors: $galat" >&2; return 1; }
-}

@@ -1,6 +1,6 @@
 . "$(dirname "$0")/../lib.sh"
 buka index.html
-konsol_bersih
+browser expect --no-console-errors
 browser expect --selector "#menu" --visible --not
 browser set device "iPhone 14" >/dev/null
 browser expect --selector "#menu" --visible
